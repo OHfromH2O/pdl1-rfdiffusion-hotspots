@@ -1,0 +1,6 @@
+# 테스트 전용. tests/ 는 표준 라이브러리와 pytest만 씁니다.
+#
+#   pip install -r requirements-dev.txt
+#   pytest -q
+
+pytest==9.0.3

@@ -133,19 +133,32 @@ def compare(path):
     def col(r, k):
         return [int(x[k]) for x in r]
 
+    # 모드는 CSV의 mode 컬럼에서 읽습니다. 하드코딩하면 H2b(중원자 4.5 A)로
+    # 계산한 결과가 "H2a"라는 제목 아래 찍힙니다. 실제로 그랬습니다.
+    modes = sorted({r.get("mode", "") for r in rows} - {""})
+    if len(modes) == 1:
+        tag = MODES[modes[0]]["label"] if modes[0] in MODES else modes[0]
+    elif not modes:
+        tag = "H2 (모드 미기록)"
+    else:
+        tag = "H2 (모드 혼재: " + ", ".join(modes) + ")"
+
     bar = "-" * 58
-    print(f"\n{bar}\nH2a 그룹 비교  ({path})\n{bar}")
+    print(f"\n{bar}\n{tag} 그룹 비교  ({path})\n{bar}")
+    if len(modes) > 1:
+        print("  [주의] 접촉 기준이 다른 행이 한 CSV에 섞여 있습니다. "
+              "기준 차이가 그룹 차이로 보입니다.", file=sys.stderr)
     print(f"{'':28}" + "".join(f"{g:>15}" for g, _ in groups))
 
     def line(label, fn):
         print(f"{label:28}" + "".join(f"{fn(r):>15}" for _, r in groups))
 
     line("n", lambda r: len(r))
-    line("핫스팟 2개 이상 (= H2a)",
+    line(f"핫스팟 {MIN_HIT}개 이상 (= 성공)",
          lambda r: f"{sum(1 for x in col(r,'success') if x)}/{len(r)}"
                    f" {sum(col(r,'success'))/len(r):.0%}")
-    line("  3개 이상",
-         lambda r: f"{sum(1 for h in col(r,'n_hotspot_hit') if h>=3)}/{len(r)}")
+    line(f"  {MIN_HIT + 1}개 이상",
+         lambda r: f"{sum(1 for h in col(r,'n_hotspot_hit') if h > MIN_HIT)}/{len(r)}")
     line("핫스팟 접촉 수 중앙값",
          lambda r: f"{st.median(col(r,'n_hotspot_hit')):.0f}")
     line("계면 잔기 수 중앙값",

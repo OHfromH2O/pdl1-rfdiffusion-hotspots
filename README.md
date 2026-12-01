@@ -1112,7 +1112,9 @@ D. 이완 후 Ala 스캔 재실행 — 완료. 2026-11-04. WT `dG_separated`가
 |---|---|
 | RFdiffusion | `Complex_base_ckpt.pt`, Colab T4, 1.8분/설계 |
 | rfenv | Python 3.10, torch 2.0.1+cu118, dgl 1.1.3+cu118 |
-| H2a 스크립트 | 표준 라이브러리만 사용 (numpy 불필요) |
+| H2 스크립트 | 표준 라이브러리만 사용 (numpy 불필요) |
+| 테스트 | `pip install -r requirements-dev.txt` → `pytest` (pytest 9.0.3) |
+| 계면 점수 | `requirements-rosetta.txt` — PyRosetta, Linux / Python 3.10 전용 |
 
 > Colab 함정 — 경고 없이 27배 느려집니다. 노트북이 `LD_LIBRARY_PATH`를
 > 덮어쓰면서 드라이버 경로를 잃고, `torch.cuda.is_available()`이 조용히
@@ -1125,7 +1127,9 @@ D. 이완 후 Ala 스캔 재실행 — 완료. 2026-11-04. WT `dG_separated`가
 | 파일 | 내용 |
 |---|---|
 | [`preregistration.md`](preregistration.md) | 판정 기준·한계 (실행 전 고정) |
-| [`scripts/h2_hotspot_contacts.py`](scripts/h2_hotspot_contacts.py) | H2a 계산 + 그룹 비교 |
+| [`scripts/h2_hotspot_contacts.py`](scripts/h2_hotspot_contacts.py) | H2a·H2b 계산 + 그룹 비교 |
+| [`tests/test_h2_hotspot_contacts.py`](tests/test_h2_hotspot_contacts.py) | 위 스크립트의 검증 — 파싱, cutoff 경계, 번호 매핑, 커밋된 CSV 대조 |
+| [`.github/workflows/tests.yml`](.github/workflows/tests.yml) | push마다 테스트 + 결과 (7)·(8) 재집계 |
 | `h2_contacts.csv` | 설계별 원시값 |
 | [`scripts/ala_scan.py`](scripts/ala_scan.py) | 핫스팟 선정의 사후 검증 (PyRosetta) |
 | [`scripts/run_ala_scan.sh`](scripts/run_ala_scan.sh) | 위 스크립트의 WSL2 환경 검사 + 실행 |
@@ -1169,7 +1173,28 @@ python scripts/h1_join.py --csv h1_rosetta.csv     --sc outputs/h1_af2/epi_af2.s
 
 # H2a — RFdiffusion 백본에서 (.trb 가 번호를 복원합니다)
 python scripts/h2_hotspot_contacts.py --compare --out h2_contacts.csv
+
+# H2b — AF2 복합체에서 (사이드체인이 생긴 뒤, 결과 (8))
+python scripts/h2_hotspot_contacts.py --compare --out h2_af2_heavy.csv
 ```
+
+접촉 계산과 집계는 표준 라이브러리만 씁니다. 설치할 것이 없으므로
+결과 (7)·(8)의 수치는 클론 직후 위 두 명령으로 바로 나옵니다.
+각 CSV의 `mode` 컬럼이 어느 기준으로 잰 결과인지 말해 주고,
+`--compare`가 그 컬럼을 읽어 제목에 찍습니다.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+[`tests/test_h2_hotspot_contacts.py`](tests/test_h2_hotspot_contacts.py)가
+PDB 파싱(수소 제외, 사이드체인 유무 판정), 접촉 판정의 cutoff 경계,
+`.trb` 잔기 번호 매핑과 그 폴백, 그리고 커밋된 두 CSV가 결과 (7)의 0.93배와
+결과 (8)의 12.0배를 그대로 내는지를 확인합니다. 번호 폴백은 2026-11-05에
+실제로 틀렸던 자리이므로 회귀 테스트를 따로 두었습니다. GitHub Actions가
+push마다 같은 명령을 Python 3.10과 3.12에서 돌립니다
+([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 GPU 가 필요한 단계는 백본 생성(RFdiffusion)과 H1 1·2단계(ProteinMPNN·AF2)
 입니다. 후자는 커밋된 백본에서 시작해

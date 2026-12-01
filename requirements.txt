@@ -1,0 +1,22 @@
+# H2 접촉 계산과 H1 집계는 표준 라이브러리만 씁니다.
+#
+#   scripts/h2_hotspot_contacts.py   argparse csv glob os pickle sys collections
+#   scripts/h1_join.py               argparse csv os statistics sys
+#   scripts/07_render.py             argparse csv math pathlib shutil subprocess sys
+#
+# 그래서 이 파일에 설치할 것이 없습니다. 결과 (7)·(8)의 숫자는
+# 레포를 클론한 뒤 pip 없이 바로 다시 낼 수 있습니다.
+#
+#   python scripts/h2_hotspot_contacts.py --compare --out h2_af2_heavy.csv
+#
+# Python 3.10 이상이면 됩니다 (f-string, dict 순서 보존에 의존).
+#
+# 나머지 단계는 따로 적어 두었습니다.
+#   requirements-dev.txt       테스트 (pytest)
+#   requirements-rosetta.txt   계면 점수 (PyRosetta, Linux 전용)
+#   렌더링                     PyMOL 실행 파일. pip 패키지가 아니라
+#                              `pymol -cq` 로 호출하므로 설치는 배포판에 맡깁니다.
+#   RFdiffusion / ProteinMPNN / AF2
+#                              Colab 노트북에서 conda로 설치합니다.
+#                              notebooks/RFdiffusion_colab.ipynb,
+#                              notes/dl_binder_design_setup.md 참조.
