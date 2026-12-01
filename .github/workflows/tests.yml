@@ -1,0 +1,44 @@
+name: tests
+
+# 설계 단계(RFdiffusion, ProteinMPNN, AF2)는 GPU가 필요해 돌리지 않습니다.
+# 돌리는 것은 접촉 계산과 집계입니다. 표준 라이브러리만 쓰므로 설치가 없고,
+# h2_contacts.csv / h2_af2_heavy.csv 가 저장소에 들어 있으므로
+# README 결과 (7)·(8)의 수치가 CI 로그에 그대로 찍힙니다.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 은 Colab 단계와 PyRosetta 휠이 쓰는 버전입니다.
+        python: ["3.10", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: 테스트 의존성 설치
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: 테스트
+        run: pytest
+
+      - name: 결과 (7) 재집계 — H2a, CA-CA 8.0 A
+        run: python scripts/h2_hotspot_contacts.py --compare --out h2_contacts.csv
+
+      - name: 결과 (8) 재집계 — H2b, 중원자 4.5 A
+        run: python scripts/h2_hotspot_contacts.py --compare --out h2_af2_heavy.csv

@@ -1,0 +1,14 @@
+# 계면 점수 단계 — scripts/h1_rosetta.py, scripts/ala_scan.py
+#
+# Linux / Python 3.10 전용입니다. PyRosetta는 Linux 휠만 배포되므로
+# 네이티브 Windows에서는 import 단계에서 실패합니다.
+#
+# PyPI에 PyRosetta 본체가 없습니다. 설치 순서:
+#
+#   pip install -r requirements-rosetta.txt
+#   python -c "import pyrosetta_installer; pyrosetta_installer.install_pyrosetta()"
+#
+# 라이선스는 비상업 연구용이며, 이 저장소에는 PyRosetta 코드도
+# 가중치도 들어 있지 않습니다.
+
+pyrosetta-installer==0.1.2
