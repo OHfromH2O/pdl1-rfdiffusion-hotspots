@@ -362,7 +362,7 @@ def main():
 
     new = not os.path.isfile(a.out)
     with open(a.out, "a", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         if new:
             w.writeheader()
         w.writerows(rows)

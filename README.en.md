@@ -85,16 +85,33 @@ can be built. [`scripts/pdl2_selectivity.py`](scripts/pdl2_selectivity.py)
 aligns the two ligands and classifies the 18 epitope residues as conserved or
 substituted.
 
-**It has not been run.** No result CSV is committed, so this section
-establishes *how* selectivity would be checked, not that it was checked. The
-script fetches both sequences from UniProt, validates them against the
-residues in `inputs/PDL1_4ZQK_chainA.pdb`, and aborts on any mismatch — a
-silent numbering offset would otherwise report the wrong residues as
-selectivity positions, which is the failure mode already encountered once in
-this project (see the 2026-11-05 entry in
-[`preregistration.md`](preregistration.md)). Sequence alignment is a first
-approximation; superposing the two crystal structures would be more accurate
-and needs a PD-L2 structure.
+**Run on 2026-12-17, and the answer is unfavourable.** Of the 18 epitope
+residues, 9 are conserved with PD-L2 and 9 are substituted — but **two of the
+four designated hotspots (A121, A123) are residues PD-L2 shares**, and the
+residue the designs contact most (A121, 40/50) is one of them. Conversely the
+most selectivity-bearing position (A56, Y→A, the only negative BLOSUM62 score
+in the set) is the least-contacted hotspot at 12/50.
+
+| hotspot | PD-L1 → PD-L2 | BLOSUM62 | class | coverage |
+|---|---|---:|---|---:|
+| A56 | Y → A | **−2** | substituted → selectivity | **12/50** |
+| A115 | M → I | 1 | substituted → selectivity | 27/50 |
+| **A121** | **A → A** | 4 | **conserved → cross-reactivity risk** | **40/50** |
+| **A123** | **Y → Y** | 7 | **conserved → cross-reactivity risk** | 26/50 |
+
+Across all contacts, 53.3% land on conserved residues; the per-design
+substituted-residue fraction has a median of **0.500**. **The designs are
+not selective** — the distribution is close to chance, with no sign of having
+been designed toward selectivity. Which is expected: selectivity was never in
+the design objective, and PD-L2 was not consulted when the hotspots were
+chosen.
+
+This does not overturn H2b. "Did it go to the named site?" and "was that a
+good site?" are different questions, and this repository answered the first.
+Sequence alignment is a first approximation; superposing the two crystal
+structures would be more accurate and needs a PD-L2 structure. PD-L2 binding
+itself was not measured — contacting a conserved residue is not a
+demonstration of cross-reactivity.
 
 ---
 
@@ -232,6 +249,98 @@ scored with PyRosetta.
 
 ---
 
+## Where the thresholds come from
+
+Four pre-registered cutoffs, their basis, and whether the conclusions depend
+on them.
+
+### Heavy-atom 4.5 Å (H2b)
+
+| interaction | distance |
+|---|---|
+| van der Waals contact (C···C) | radii sum 1.7 + 1.7 = **3.4 Å** |
+| hydrogen bond (N/O···N/O) | **2.8–3.2 Å** |
+| coordinate-error margin | crystal ~0.2 Å, predicted ~1 Å |
+
+4.5 Å covers vdW contact and hydrogen bonding while absorbing the coordinate
+error of a predicted structure, and sits in the middle of the 4–5 Å range
+conventional in interface analysis.
+
+**This is a convention, not a derivation.** There is no basis for saying 4.0
+or 5.0 is wrong. Pre-registration buys exactly one thing — **the value was
+not adjusted after seeing the results** — and not that the value is correct.
+
+### CA–CA 8.0 Å (H2a)
+
+RFdiffusion output has no side chains, so heavy-atom contact is undefined.
+8 Å between Cα atoms is the conventional surrogate for "close enough that side
+chains could touch."
+
+This criterion **was tested for sensitivity**
+(finding 13 in [`RESULTS_ANALYSIS.md`](RESULTS_ANALYSIS.md)).
+
+| CA–CA cutoff | epitope | control | ratio | Fisher p |
+|---:|---:|---:|---:|---:|
+| 6.0 Å | 0/50 | 0/50 | — | 1 |
+| 7.0 Å | 9/50 | 19/50 | 0.47× | **0.044** (control ahead) |
+| **8.0 Å** | **38/50** | **41/50** | **0.93×** | **0.624** |
+| 9.0 Å | 47/50 | 44/50 | 1.07× | 0.487 |
+| 10.0 Å | 49/50 | 46/50 | 1.07× | 0.362 |
+| 12.0 Å | 50/50 | 50/50 | 1.00× | 1 |
+
+Both groups are at zero by 6 Å and saturated by 12 Å, so the dynamic range of
+the CA–CA distance lies between them and 8 Å is its midpoint. And **at no
+cutoff does the epitope group lead** — at 7 Å the control is significantly
+ahead. The H2a failure is therefore not an artefact of threshold choice.
+
+**The heavy-atom criterion could not be swept the same way**, because only two
+AF2 complexes are committed (see [`outputs/README.md`](outputs/README.md)). So
+for H2b **no claim of cutoff-independence is made.**
+
+### At least 2 of 4 hotspots
+
+One contact would admit incidental touches; four would measure interface size
+rather than placement. Two is the minimum condition for "spanning the patch."
+This criterion was not swept — it is a one-line change to `MIN_HITS` in
+[`scripts/robustness.py`](scripts/robustness.py).
+
+### dSASA_int > 500 Å²
+
+A typical protein–protein interface buries 1,200–2,000 Å² in total. 500 Å² is
+a lenient floor for "an interface formed at all", chosen **deliberately
+generous** — a control that fails 49/50 against a lenient bar means something.
+
+---
+
+## Only instruments whose positive control passes
+
+One metric was dropped in this repository. Here is the basis for that.
+
+`pae_interaction` is AF2's own estimate of the error in its interface
+placement. Running **native PD-1** through the identical pipeline as a positive
+control returned 26.06, which does not clear the pre-registered threshold.
+PD-1/PD-L1 is a complex whose existence is settled by a 2.45 Å crystal
+structure (4ZQK).
+
+**So the instrument failed, not the designs.** A tool that does not work on a
+known positive cannot adjudicate unknowns.
+
+What makes this different from dropping an axis because the answer was
+unwelcome is one thing — **the condition for dropping it was written first.**
+`preregistration.md` stated, before execution, that if the positive control
+fails its threshold the metric is reported as a measurement failure and
+`dG_separated` is promoted in its place. Written afterwards, discarding an
+axis would be unfalsifiable.
+
+The replacement passes the same test: **native ranks first overall at
+−49.6 REU.** What separated the two metrics was not performance but whether
+the positive control cleared.
+
+The values are reported rather than hidden, and labelled as a measurement
+failure so a reader can judge for themselves — but they support no claim.
+
+---
+
 ## What this work does not claim
 
 1. **No experimental validation.** Everything here is in silico.
@@ -257,8 +366,9 @@ scored with PyRosetta.
 8. **Blockade is geometric here, not functional.** Interface overlap is a
    necessary condition, not a sufficient one; competitive binding was not
    measured.
-9. **PD-L2 cross-reactivity was not checked.** The method is fixed and the
-   script is committed, but it has not been run.
+9. **PD-L2 cross-reactivity was measured, not predicted.** Sequence-level
+   overlap says the designs are not selective, but PD-L2 binding itself was
+   never assayed.
 10. **Selectivity by sequence alignment is a first approximation.**
     Structural superposition would be more accurate.
 

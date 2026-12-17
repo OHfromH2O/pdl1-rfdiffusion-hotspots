@@ -164,7 +164,7 @@ def main():
         print()
 
     with open(a.out, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(joined[0]))
+        w = csv.DictWriter(fh, fieldnames=list(joined[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(joined)
 
