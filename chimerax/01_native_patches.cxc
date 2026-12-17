@@ -1,0 +1,57 @@
+# 01_native_patches.cxc
+# 4ZQK native 복합체에서 지정한 두 패치를 칠합니다.
+# 설계군이 겨냥한 PD-1 결합 부위와, 대조군이 겨냥한 비-에피토프 패치입니다.
+#
+# 실행:  저장소 루트에서  chimerax --script chimerax/01_native_patches.cxc
+#        또는 ChimeraX 명령창에서  open chimerax/01_native_patches.cxc
+#
+# 잔기 번호는 inputs/ 의 PDB 번호(사슬 A 18-132)를 그대로 씁니다.
+# AF2 출력 파일은 번호가 다릅니다. 02 스크립트의 설명을 보십시오.
+
+close session
+set bgColor white
+
+open inputs/PDL1_PD1_4ZQK.pdb
+
+# 사슬 A = PD-L1 (타깃), 사슬 B = PD-1
+rename #1 native
+
+hide atoms
+show cartoons
+cartoon style protein modeHelix tube radius 1.4
+color #1/A gray(200)
+color #1/B cornflowerblue
+
+# 설계군이 겨냥한 핫스팟 네 개
+select #1/A:56,115,121,123
+name frozen epitope_hs sel
+color sel firebrick
+show sel atoms
+style sel stick
+
+# 대조군이 겨냥한 패치 네 개 (소수성 잔기 수를 4/4로 맞춘 자리)
+select #1/A:32,106,109,132
+name frozen control_hs sel
+color sel goldenrod
+show sel atoms
+style sel stick
+
+select clear
+
+# 두 패치가 실제로 떨어져 있는지 눈이 아니라 숫자로 확인합니다.
+# 각 패치의 중심 사이 거리를 재려면 define centroid 를 씁니다.
+define centroid epitope_hs name epiCen radius 0.6 color firebrick
+define centroid control_hs name ctrlCen radius 0.6 color goldenrod
+distance epiCen ctrlCen
+
+# PD-1 이 실제로 덮는 면적 — PyRosetta dSASA_int 와 비교할 값
+measure buriedArea #1/A withAtoms2 #1/B
+
+lighting soft
+graphics silhouettes true width 1.5
+view
+save chimerax/fig_native_patches.png width 1600 supersample 3 transparentBackground false
+
+# 화면에 남는 로그에서 확인할 것
+#  - distance : 두 패치 중심 사이 거리 (Å)
+#  - buried area : PD-L1/PD-1 계면의 매몰 면적 (Å^2)
