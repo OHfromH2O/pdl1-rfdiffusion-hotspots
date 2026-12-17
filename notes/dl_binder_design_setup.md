@@ -41,7 +41,8 @@ A 를 먼저 도십시오. 1 분이고, 여기서 막히면 Colab 에 1·2 를 �
 `.ipynb` 를 손으로 고치지 않기 위해 `build_h1_notebook.py` 로 생성합니다.
 
 ```bash
-cd /mnt/c/Users/PC/Downloads/pdl1-binder-design &&   /mnt/c/Users/PC/Downloads/exercise/.venv-linux/bin/python -I   scripts/h1_rosetta.py --positive-control
+cd <이 저장소> && "$VENV"/bin/python -I scripts/h1_rosetta.py --positive-control
+# VENV 는 PyRosetta 가 설치된 venv. 작성자는 레포 1 의 ../exercise/.venv-linux 를 재사용했습니다.
 ```
 
 Ala 스캔과 같은 venv 를 직접 호출합니다(레포 1 의 `.venv-linux`).

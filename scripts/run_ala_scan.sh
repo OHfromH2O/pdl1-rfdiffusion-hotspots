@@ -11,7 +11,7 @@
 # 사용
 # ----
 #   wsl                                   # Windows 터미널에서 WSL 진입
-#   cd /mnt/c/Users/PC/Downloads/pdl1-binder-design
+#   cd <이 저장소>                        # 예: /mnt/c/Users/<사용자>/Downloads/pdl1-binder-design
 #   bash scripts/run_ala_scan.sh          # 검사 + 본실행
 #   bash scripts/run_ala_scan.sh --check  # 검사만
 #
@@ -19,9 +19,13 @@
 #   bash scripts/run_ala_scan.sh --relax sc --residues A123,A32 --repeats 1
 #
 # venv 위치를 바꾸려면:  VENV=/경로/.venv-linux bash scripts/run_ala_scan.sh
+#
+# 기본값은 저장소 안의 ./.venv-linux 입니다. 작성자는 레포 1(exercise)의 venv 를
+# 재사용했고, 그 경로는 환경변수로 넘겼습니다:
+#   VENV=../exercise/.venv-linux bash scripts/run_ala_scan.sh
 set -euo pipefail
 
-VENV="${VENV:-/mnt/c/Users/PC/Downloads/exercise/.venv-linux}"
+VENV="${VENV:-./.venv-linux}"
 PDB="${PDB:-inputs/PDL1_PD1_4ZQK.pdb}"
 HOTSPOTS="${HOTSPOTS:-inputs/hotspots.json}"
 REPEATS="${REPEATS:-3}"
